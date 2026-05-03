@@ -41,6 +41,19 @@ def create_transaction(
     ).first()
     if not inv:
         raise HTTPException(status_code=404, detail="Investment not found")
+
+    if data.transaction_type == "sell":
+        if data.quantity > inv.quantity:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot sell {data.quantity} units — you only hold {inv.quantity}",
+            )
+        inv.quantity = round(inv.quantity - data.quantity, 10)
+        inv.updated_at = datetime.utcnow()
+    elif data.transaction_type == "buy":
+        inv.quantity = round(inv.quantity + data.quantity, 10)
+        inv.updated_at = datetime.utcnow()
+
     tx = models.Transaction(
         user_id=current_user.id,
         investment_id=data.investment_id,
